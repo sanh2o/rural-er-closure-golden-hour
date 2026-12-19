@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Golden-Hour Survival Simulator · Rural ER Closure Clock</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="mast"><div class="in"></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Interactive Emergency Travel &amp; Clinical Decay Curve</div>
+      <h1>Compare local open ER vs. winter highway diversion</h1>
+      <p class="lede">Select a rural BC community and sweep highway speed, ambulance dispatch lag, and annual closure hours to inspect golden-hour trauma survival and locum vs. medevac costs.</p>
+    </section>
+
+    <div class="controls">
+      <label class="ctl">Community
+        <select id="sel-c"></select>
+      </label>
+      <label class="ctl">Highway speed (km/h): <b id="lbl-spd"></b>
+        <input id="rng-spd" type="range" min="30" max="100" step="5" value="50">
+      </label>
+      <label class="ctl">EMS dispatch + scene lag (min): <b id="lbl-lag"></b>
+        <input id="rng-lag" type="range" min="0" max="45" step="3" value="18">
+      </label>
+      <label class="ctl">Annual closure hours: <b id="lbl-hrs"></b>
+        <input id="rng-hrs" type="range" min="0" max="1200" step="20" value="320">
+      </label>
+      <label class="ctl">Locum rate (CAD/hr): <b id="lbl-rate"></b>
+        <input id="rng-rate" type="range" min="200" max="600" step="20" value="340">
+      </label>
+    </div>
+
+    <div class="kpis" id="calc-kpis"></div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Major trauma golden-hour survival curve (illustrative logistic)</h2>
+        <span class="note">Teal dot = local open ER · Terracotta dot = diverted highway transfer</span>
+      </div>
+      <div id="chart-surv"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Annual cost: keep ER open (locum) vs. air medevac transfers (CAD)</h2>
+        <span class="note">Illustrative staffing &amp; transfer economics</span>
+      </div>
+      <div id="chart-econ"></div>
+    </div>
+
+    <div class="callout" id="comm-note"></div>
+  </main>
+  <footer><div class="in"></div></footer>
+  <script type="module">
+    import { COL, fmt, renderChrome, svg, text, scale, hBars, clear } from './js/kit.js';
+    import { evaluateCommunity, traumaGoldenHourSurvivalPct } from './js/model.js';
+
+    renderChrome({
+      brandMain: 'Rural ER Clock',
+      brandSub: 'TeraCanada',
+      repo: 'https://github.com/sanh2o/rural-er-closure-golden-hour',
+      tabs: [['home', 'index.html', 'Communities'], ['calc', 'calculator.html', 'Calculator'], ['meth', 'methods.html', 'Methods & sources']],
+      active: 'calc',
+      footerHtml: '<span>Data: TeraCanada nh_er HTML status archive</span><span><a href="methods.html">Methods &amp; sources</a></span>',
+    });
+
+    const data = await (await fetch('./data/communities.json')).json();
+    const selC = document.getElementById('sel-c');
+    data.communities.forEach((c) => {
+      const o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = `${c.name} → ${c.alternate_er} (${c.detour_km} km)`;
+      selC.appendChild(o);
+    });
+    const rSpd = document.getElementById('rng-spd');
+    const rLag = document.getElementById('rng-lag');
+    const rHrs = document.getElementById('rng-hrs');
+    const rRate = document.getElementById('rng-rate');
+
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('id') && data.communities.some((c) => c.id === qs.get('id'))) selC.value = qs.get('id');
+
+    selC.addEventListener('change', () => {
+      const c = data.communities.find((x) => x.id === selC.value);
+      if (c) { rHrs.value = c.annual_closure_hrs; render(); }
+    });
+
+    function render() {
+      const c = data.communities.find((x) => x.id === selC.value) || data.communities[0];
+      const params = { speedKmh: +rSpd.value, dispatchLagMin: +rLag.value, annualClosureHrs: +rHrs.value, locumCadHr: +rRate.value };
+      document.getElementById('lbl-spd').textContent = `${params.speedKmh} km/h`;
+      document.getElementById('lbl-lag').textContent = `${params.dispatchLagMin} min`;
+      document.getElementById('lbl-hrs').textContent = `${params.annualClosureHrs} h`;
+      document.getElementById('lbl-rate').textContent = `$${params.locumCadHr}`;
+      history.replaceState(null, '', `?${new URLSearchParams({ id: c.id, spd: params.speedKmh, hrs: params.annualClosureHrs }).toString()}`);
+
+      const e = evaluateCommunity(c, params);
+      document.getElementById('calc-kpis').innerHTML = `
+        <div class="kpi"><span class="k">Diverted total time</span><b>${fmt.n(e.divertedTotalMin, 0)} min</b><span class="s">+${fmt.n(e.extraMin, 0)} min vs. local open ER</span></div>
+        <div class="kpi"><span class="k">Trauma survival shift</span><b>−${fmt.n(e.traumaDropPts, 1)} pts</b><span class="s">${fmt.n(e.localTraumaPct, 0)}% → ${fmt.n(e.divTraumaPct, 0)}%</span></div>
+        <div class="kpi"><span class="k">Stroke neurons at risk</span><b>${fmt.n(e.extraNeuronsLostM, 0)}M</b><span class="s">${e.exceedsTpaWindow ? 'EXCEEDS 270m tPA window!' : 'Within 270m tPA window'}</span></div>
+        <div class="kpi"><span class="k">Annual locum coverage</span><b>CAD $${fmt.n(e.annualLocumCad / 1000, 0)}k</b><span class="s">vs. $${fmt.n(e.annualMedevacCad / 1000, 0)}k est. medevac</span></div>
+      `;
+
+      // Golden hour curve SVG
+      const sh = clear(document.getElementById('chart-surv'));
+      const W = 680, H = 220, L = 54, R = 24, T = 18, B = 36;
+      const sv = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' }, sh);
+      const tMax = Math.max(180, e.divertedTotalMin * 1.12);
+      const sx = scale(0, tMax, L, W - R);
+      const sy = scale(0, 100, H - B, T);
+      [0, 25, 50, 75, 100].forEach((v) => {
+        svg('line', { x1: L, x2: W - R, y1: sy(v), y2: sy(v), stroke: COL.line }, sv);
+        text(sv, L - 8, sy(v) + 4, `${v}%`, { 'text-anchor': 'end', class: 'lbl' });
+      });
+      svg('line', { x1: sx(60), x2: sx(60), y1: T, y2: H - B, stroke: COL.ochre, 'stroke-dasharray': '4 4' }, sv);
+      text(sv, sx(60) + 4, T + 12, '60-min golden hr', { fill: COL.ochre, class: 'lbl' });
+      const pts = [];
+      for (let t = 0; t <= tMax; t += tMax / 45) pts.push(`${sx(t)},${sy(traumaGoldenHourSurvivalPct(t))}`);
+      svg('polyline', { fill: 'none', stroke: COL.indigo, 'stroke-width': 2.5, points: pts.join(' ') }, sv);
+      svg('circle', { cx: sx(e.localTotalMin), cy: sy(e.localTraumaPct), r: 6, fill: COL.teal, stroke: '#fff', 'stroke-width': 1.5 }, sv);
+      svg('circle', { cx: sx(e.divertedTotalMin), cy: sy(e.divTraumaPct), r: 6, fill: COL.terra, stroke: '#fff', 'stroke-width': 1.5 }, sv);
+      text(sv, W / 2, H - 10, `Minutes from 911 call to definitive ER care (0 → ${Math.round(tMax)} min)`, { 'text-anchor': 'middle', class: 'lbl' });
+
+      hBars(clear(document.getElementById('chart-econ')), [
+        ['Annual locum coverage', e.annualLocumCad, COL.indigo],
+        ['Estimated air medevac', e.annualMedevacCad, COL.terra],
+      ], { W: 640, left: 190, unit: (v) => `CAD $${fmt.n(v / 1000, 0)}k` });
+
+      document.getElementById('comm-note').innerHTML = `<b>${c.name} → ${c.alternate_er} (${c.detour_km} km):</b> ${c.note}`;
+    }
+
+    [rSpd, rLag, rHrs, rRate].forEach((el) => el.addEventListener('input', render));
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rural ER Closure Detour &amp; Golden-Hour Clock · BC</title>
+  <meta name="description" content="Archived Northern Health ER status snapshots paired with BC mountain highway detours, winter snow speed penalties, cardiac/stroke survival decay curves, and locum vs. medevac costs.">
+  <meta property="og:title" content="Rural ER Closure Detour &amp; Golden-Hour Clock · BC">
+  <meta property="og:image" content="og-card.png">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="mast"><div class="in"></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Rural Health · BC Archives · Emergency Travel</div>
+      <h1>One winter ER diversion pushes care past the golden hour</h1>
+      <p class="lede">When a small Northern or Interior BC emergency department closes overnight, the nearest open ER isn’t 10 minutes across town—it’s 60 to 382 km down mountain highway. Paired with real archived Northern Health status snapshots, this audit tracks the winter drive-time penalty and clinical survival clock.</p>
+    </section>
+
+    <div class="kpis" id="hero-kpis"></div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Total time to open ER (dry summer vs. winter snowpack, minutes)</h2>
+        <span class="note">Includes 18-min rural EMS dispatch &amp; scene lag · Dashed line = 60-min golden hour</span>
+      </div>
+      <div id="chart-time"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Annual locum staffing cost vs. air-ambulance medevac (CAD)</h2>
+        <span class="note">Illustrative break-even comparison at $340/hr locum vs. $14,500/trip medevac</span>
+      </div>
+      <div id="chart-cost"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>BC community diversion ledger</h2><a class="note" href="calculator.html">Open golden-hour simulator →</a></div>
+      <div class="tw"><table id="tbl-comm"></table></div>
+    </div>
+
+    <div class="callout" id="arch-note"></div>
+  </main>
+  <footer><div class="in"></div></footer>
+  <script type="module">
+    import { COL, fmt, renderChrome, svg, text, scale, hover, hBars, clear } from './js/kit.js';
+    import { evaluateCommunity } from './js/model.js';
+
+    renderChrome({
+      brandMain: 'Rural ER Clock',
+      brandSub: 'TeraCanada',
+      repo: 'https://github.com/sanh2o/rural-er-closure-golden-hour',
+      tabs: [['home', 'index.html', 'Communities'], ['calc', 'calculator.html', 'Calculator'], ['meth', 'methods.html', 'Methods & sources']],
+      active: 'home',
+      footerHtml: '<span>Data: TeraCanada nh_er HTML status archive (Northern Health BC)</span><span><a href="methods.html">Methods &amp; sources</a></span>',
+    });
+
+    const data = await (await fetch('./data/communities.json')).json();
+    const arch = data.archive_summary;
+    const evalsW = data.communities.map((c) => ({ c, e: evaluateCommunity(c, { speedKmh: 50, dispatchLagMin: 18 }) }));
+    const evalsD = data.communities.map((c) => evaluateCommunity(c, { speedKmh: 85, dispatchLagMin: 18 }));
+    const past60 = evalsW.filter((x) => x.e.exceedsGoldenHour).length;
+    const sorted = [...evalsW].sort((a, b) => a.e.divertedTotalMin - b.e.divertedTotalMin);
+
+    document.getElementById('hero-kpis').innerHTML = `
+      <div class="kpi"><span class="k">Snapshots archived</span><b>${arch.snapshot_count}</b><span class="s">${arch.facilities_monitored} Northern Health ERs</span></div>
+      <div class="kpi"><span class="k">Closed readings observed</span><b>${arch.total_non_open_events}</b><span class="s">Fort St. James, Mackenzie, Kitimat</span></div>
+      <div class="kpi"><span class="k">Past 60-min golden hr</span><b>${past60} / ${data.communities.length}</b><span class="s">At 50 km/h winter snow speed</span></div>
+      <div class="kpi"><span class="k">Median winter diversion</span><b>${fmt.n(sorted[Math.floor(sorted.length / 2)].e.divertedTotalMin, 0)} min</b><span class="s">vs. ~25 min local open ER</span></div>
+    `;
+
+    // Paired bar chart: dry summer vs winter snowpack
+    const host = clear(document.getElementById('chart-time'));
+    const W = 660, rowH = 34, L = 120, R = 52;
+    const H = data.communities.length * rowH + 24;
+    const sv = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' }, host);
+    const maxMin = 240;
+    const sx = scale(0, maxMin, L, W - R);
+    [0, 60, 120, 180, 240].forEach((v) => {
+      svg('line', { x1: sx(v), x2: sx(v), y1: 6, y2: H - 18, stroke: v === 60 ? COL.terra : COL.line, 'stroke-dasharray': v === 60 ? '4 4' : null }, sv);
+      text(sv, sx(v), H - 4, `${v}m`, { 'text-anchor': 'middle', class: 'lbl' });
+    });
+    evalsW.forEach(({ c, e }, i) => {
+      const y = 8 + i * rowH;
+      const dMin = Math.min(maxMin, evalsD[i].divertedTotalMin);
+      const wMin = Math.min(maxMin, e.divertedTotalMin);
+      text(sv, L - 8, y + 18, c.name, { 'text-anchor': 'end' });
+      const b1 = svg('rect', { x: L, y: y + 4, width: Math.max(2, sx(dMin) - L), height: 10, rx: 2, fill: COL.teal }, sv);
+      const b2 = svg('rect', { x: L, y: y + 16, width: Math.max(2, sx(wMin) - L), height: 10, rx: 2, fill: COL.terra }, sv);
+      text(sv, sx(wMin) + 5, y + 24, `${Math.round(e.divertedTotalMin)}m`, { class: 'lbl' });
+      hover(b1, `<b>${c.name} → ${c.alternate_er}</b><br>Dry summer (85 km/h): ${Math.round(evalsD[i].divertedTotalMin)} min`);
+      hover(b2, `<b>${c.name}</b><br>Winter snow (50 km/h): ${Math.round(e.divertedTotalMin)} min<br>Extra stroke neurons: ~${fmt.n(e.extraNeuronsLostM, 0)}M`);
+    });
+
+    hBars(clear(document.getElementById('chart-cost')), evalsW.map(({ c, e }) => [
+      c.name, e.annualLocumCad / 1000, COL.indigo,
+      `<b>${c.name}</b><br>Annual locum ($340/hr): CAD $${fmt.n(e.annualLocumCad)}<br>Est. air medevac: CAD $${fmt.n(e.annualMedevacCad)} (${fmt.n(e.estMedevacTrips, 1)} trips)`,
+    ]), { W: 640, left: 130, unit: (v) => `$${fmt.n(v, 0)}k` });
+
+    document.getElementById('tbl-comm').innerHTML = `<thead><tr>
+      <th>Community</th><th>Alternate ER</th><th class="num">Detour</th><th class="num">Winter time</th><th class="num">Stroke neurons*</th><th class="num">Archive obs</th>
+    </tr></thead><tbody>${evalsW.map(({ c, e }) => `<tr>
+      <td><a href="calculator.html?id=${c.id}"><b>${c.name}</b></a></td>
+      <td>${c.alternate_er}</td>
+      <td class="num">${fmt.n(c.detour_km, 0)} km</td>
+      <td class="num">${fmt.n(e.divertedTotalMin, 0)} min</td>
+      <td class="num">${fmt.n(e.extraNeuronsLostM, 0)}M</td>
+      <td class="num">${c.nh_observed_closed_snaps} closed</td>
+    </tr>`).join('')}</tbody>`;
+
+    document.getElementById('arch-note').innerHTML = `<b>Observed Northern Health archive window:</b> ${arch.snapshot_count} HTML status snapshots from <code>${arch.first_snapshot}</code> to <code>${arch.last_snapshot}</code> covering ${arch.facilities_monitored} facilities. Real temporary closures recorded: ${Object.entries(arch.closure_observations).map(([k, v]) => `${k.split(' (')[0]} (${v} snap${v > 1 ? 's' : ''})`).join(', ') || 'none'}. <i>*Illustrative LVO ischemic stroke estimate (Saver 2006: ~1.9M neurons/min).</i>`;
+  </script>
+</body>
+</html>

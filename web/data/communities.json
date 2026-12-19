@@ -1,0 +1,135 @@
+{
+  "archive_summary": {
+    "closure_observations": {
+      "Kitimat General Hospital and Health Centre": 1,
+      "Mackenzie and District Hospital and Health Centre": 1,
+      "Nats\u2019oojeh Hospital and Health Centre (Fort St. James)": 5
+    },
+    "facilities_monitored": 18,
+    "first_snapshot": "20261205T184423Z",
+    "last_snapshot": "20261219T153701Z",
+    "snapshot_count": 100,
+    "total_non_open_events": 7
+  },
+  "communities": [
+    {
+      "alternate_er": "Dawson Creek / Fort St. John",
+      "annual_closure_hrs": 320,
+      "baseline_drive_min": 8.0,
+      "detour_km": 102.0,
+      "health_authority": "Northern Health",
+      "id": "chetwynd",
+      "name": "Chetwynd",
+      "nh_observed_closed_snaps": 0,
+      "note": "Highway 97/29 corridor across Pine/Peace country; winter snowstorms sharply extend ambulance transfers.",
+      "population": 2300
+    },
+    {
+      "alternate_er": "Dawson Creek",
+      "annual_closure_hrs": 280,
+      "baseline_drive_min": 7.0,
+      "detour_km": 122.0,
+      "health_authority": "Northern Health",
+      "id": "tumbler-ridge",
+      "name": "Tumbler Ridge",
+      "nh_observed_closed_snaps": 0,
+      "note": "Single-corridor mountain highway access (Hwy 29/52) where closures push cardiac and stroke times past critical windows.",
+      "population": 2400
+    },
+    {
+      "alternate_er": "Prince George (UHNBC)",
+      "annual_closure_hrs": 240,
+      "baseline_drive_min": 8.0,
+      "detour_km": 185.0,
+      "health_authority": "Northern Health",
+      "id": "mackenzie",
+      "name": "Mackenzie",
+      "nh_observed_closed_snaps": 1,
+      "note": "Observed temporarily closed in local archived nh_er snapshots. 185 km diversion south on Hwy 39/97.",
+      "population": 3300
+    },
+    {
+      "alternate_er": "Vanderhoof / Prince George",
+      "annual_closure_hrs": 410,
+      "baseline_drive_min": 6.0,
+      "detour_km": 62.0,
+      "health_authority": "Northern Health",
+      "id": "fort-st-james",
+      "name": "Fort St. James",
+      "nh_observed_closed_snaps": 5,
+      "note": "Most frequent closure observed in the archived Northern Health snapshots (Nats\u2019oojeh Hospital).",
+      "population": 1400
+    },
+    {
+      "alternate_er": "Prince George (UHNBC)",
+      "annual_closure_hrs": 180,
+      "baseline_drive_min": 7.0,
+      "detour_km": 98.0,
+      "health_authority": "Northern Health",
+      "id": "vanderhoof",
+      "name": "Vanderhoof",
+      "nh_observed_closed_snaps": 0,
+      "note": "Regional hub west of Prince George along Hwy 16; serves surrounding First Nations & agricultural communities.",
+      "population": 4300
+    },
+    {
+      "alternate_er": "Terrace (Mills Memorial)",
+      "annual_closure_hrs": 160,
+      "baseline_drive_min": 7.0,
+      "detour_km": 60.0,
+      "health_authority": "Northern Health",
+      "id": "kitimat",
+      "name": "Kitimat",
+      "nh_observed_closed_snaps": 1,
+      "note": "Observed temporarily closed in archived nh_er snapshots. Heavy coastal snowfall along Hwy 37 can halve speeds.",
+      "population": 8200
+    },
+    {
+      "alternate_er": "Fort St. John",
+      "annual_closure_hrs": 190,
+      "baseline_drive_min": 6.0,
+      "detour_km": 382.0,
+      "health_authority": "Northern Health",
+      "id": "fort-nelson",
+      "name": "Fort Nelson",
+      "nh_observed_closed_snaps": 0,
+      "note": "Extreme Alaska Highway isolation: ground diversion takes 4.5\u20137.5 hours, making air medevac essential for acute emergencies.",
+      "population": 3100
+    },
+    {
+      "alternate_er": "Kamloops (RIH)",
+      "annual_closure_hrs": 480,
+      "baseline_drive_min": 7.0,
+      "detour_km": 170.0,
+      "health_authority": "Interior Health",
+      "id": "lillooet",
+      "name": "Lillooet",
+      "nh_observed_closed_snaps": 0,
+      "note": "High-frequency Interior BC benchmark: winding canyon highways (Hwy 99/12/1) add sharp weather and rockslide variance.",
+      "population": 2300
+    }
+  ],
+  "road_conditions": [
+    {
+      "id": "dry_summer",
+      "label": "Dry summer highway (85 km/h)",
+      "speed_kmh": 85
+    },
+    {
+      "id": "wet_night",
+      "label": "Wet night highway (70 km/h)",
+      "speed_kmh": 70
+    },
+    {
+      "id": "winter_snow",
+      "label": "Winter snowpack (50 km/h)",
+      "speed_kmh": 50
+    },
+    {
+      "id": "ice_storm",
+      "label": "Black ice / blizzard (35 km/h)",
+      "speed_kmh": 35
+    }
+  ],
+  "source": "TeraCanada Northern Health ER status HTML archive (nh_er) + BC highway diversion distances"
+}

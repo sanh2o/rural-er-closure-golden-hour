@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Methods &amp; Sources · Rural ER Closure Clock</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="mast"><div class="in"></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Methodology &amp; Archive Provenance</div>
+      <h1>Northern Health snapshots &amp; clinical decay caveats</h1>
+      <p class="lede">Educational systems-modeling study. Not clinical triage advice. Survival curves are illustrative parametric approximations anchored to published emergency-medicine literature.</p>
+    </section>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Data &amp; equations</h2></div>
+      <ul>
+        <li><b>Observed ER status archive:</b> <code>TeraCanada</code> local Northern Health HTML snapshot archive (<code>nh_er/pages/*.html.gz</code>), parsed deterministically in <code>scripts/build_data.py</code>.</li>
+        <li><b>Stroke time-is-brain benchmark:</b> Saver (2006), ~1.9M neurons lost per minute during untreated LVO ischemic stroke.</li>
+        <li><b>Trauma &amp; cardiac curves:</b> illustrative logistic (centered near 60-min golden hour) and exponential decay models.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Reproduce locally</h2></div>
+      <pre><code>node --test tests/model.test.mjs
+node scripts/results.mjs
+python3 scripts/qa_domain.py</code></pre>
+      <p class="note">Parent project: <code>TeraCanada</code> sub-project 04 · License: MIT.</p>
+    </div>
+  </main>
+  <footer><div class="in"></div></footer>
+  <script type="module">
+    import { renderChrome } from './js/kit.js';
+    renderChrome({
+      brandMain: 'Rural ER Clock',
+      brandSub: 'TeraCanada',
+      repo: 'https://github.com/sanh2o/rural-er-closure-golden-hour',
+      tabs: [['home', 'index.html', 'Communities'], ['calc', 'calculator.html', 'Calculator'], ['meth', 'methods.html', 'Methods & sources']],
+      active: 'meth',
+      footerHtml: '<span>TeraCanada Northern Health archive</span><span>MIT License</span>',
+    });
+  </script>
+</body>
+</html>
